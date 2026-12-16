@@ -30,6 +30,7 @@ const ChatListPanel = () => {
     getMyChats,
     listenForMessages,
     stopListeningToMessages,
+    resetChatStoreState,
   } = useChatStore();
   const { socket, logout } = useAuthStore();
 
@@ -55,6 +56,14 @@ const ChatListPanel = () => {
     (total, chat) => total + (chat.unreadCount || 0),
     0,
   );
+
+  const handleLogout = async () => {
+    const success = await logout();
+
+    if (success) {
+      resetChatStoreState();
+    }
+  };
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -118,7 +127,7 @@ const ChatListPanel = () => {
                 type="button"
                 onClick={() => {
                   setIsMenuOpen(false);
-                  logout();
+                  handleLogout();
                 }}
                 className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-rose-500 transition-colors hover:bg-rose-50"
               >

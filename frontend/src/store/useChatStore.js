@@ -7,6 +7,7 @@ export const useChatStore = create((set, get) => ({
   allContacts: [],
   chats: [],
   messages: [],
+  typingUserId: null,
 
   isActiveTab: "Chats",
   selectedUser: null,
@@ -28,6 +29,7 @@ export const useChatStore = create((set, get) => ({
       allContacts: [],
       chats: [],
       messages: [],
+      typingUserId: null,
       isActiveTab: "Chats",
       selectedUser: null,
       isSidebarOpen: false,
@@ -61,7 +63,17 @@ export const useChatStore = create((set, get) => ({
 
   setIsActiveTab: (tab) => set({ isActiveTab: tab }),
 
-  setSelectedUser: (selectedUser) => set({ selectedUser }),
+  setSelectedUser: (selectedUser) => set({ selectedUser, typingUserId: null }),
+
+  setTypingUser: (userId) =>
+    set({
+      typingUserId: userId,
+    }),
+
+  clearTypingUser: () =>
+    set({
+      typingUserId: null,
+    }),
 
   getAllContacts: async () => {
     set({ isUsersLoading: true });
@@ -175,6 +187,87 @@ export const useChatStore = create((set, get) => ({
     }
   },
 
+  editMessage: async (messageId, text) => {
+    try {
+      const res = await axiosInstance.patch(`/messages/${messageId}`, {
+        text,
+      });
+
+      set((state) => ({
+        messages: state.messages.map((message) =>
+          String(message._id) === String(messageId) ? res.data : message,
+        ),
+
+        chats: state.chats.map((chat) => {
+          const isLastMessage =
+            new Date(chat.lastMessageTime).getTime() ===
+            new Date(res.data.createdAt).getTime();
+
+          return String(chat._id) === String(res.data.receiverId) ||
+            String(chat._id) ===
+              String(res.data.senderId?._id ?? res.data.senderId)
+            ? isLastMessage
+              ? { ...chat, lastMessage: res.data.text }
+              : chat
+            : chat;
+        }),
+      }));
+
+      toast.success("Message updated");
+      return res.data;
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Unable to edit message");
+      return null;
+    }
+  },
+
+  deleteMessage: async (messageId) => {
+    try {
+      const res = await axiosInstance.delete(`/messages/${messageId}`);
+
+      const deletedMessage = res.data;
+
+      const currentUserId = String(useAuthStore.getState().authUser?._id);
+
+      const senderId = String(
+        deletedMessage.senderId?._id ?? deletedMessage.senderId,
+      );
+
+      const receiverId = String(
+        deletedMessage.receiverId?._id ?? deletedMessage.receiverId,
+      );
+
+      const partnerId = senderId === currentUserId ? receiverId : senderId;
+
+      set((state) => ({
+        messages: state.messages.map((message) =>
+          String(message._id) === String(messageId)
+            ? { ...message, ...deletedMessage }
+            : message,
+        ),
+
+        chats: state.chats.map((chat) => {
+          const isLastMessage =
+            new Date(chat.lastMessageTime).getTime() ===
+            new Date(deletedMessage.createdAt).getTime();
+
+          return String(chat._id) === partnerId && isLastMessage
+            ? {
+                ...chat,
+                lastMessage: "This message was deleted",
+              }
+            : chat;
+        }),
+      }));
+
+      toast.success("Message deleted");
+      return deletedMessage;
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Unable to delete message");
+      return null;
+    }
+  },
+
   listenForMessages: () => {
     const socket = useAuthStore.getState().socket;
 
@@ -182,6 +275,10 @@ export const useChatStore = create((set, get) => ({
 
     socket.off("newMessage");
     socket.off("messagesRead");
+    socket.off("userTyping");
+    socket.off("userStoppedTyping");
+    socket.off("messageEdited");
+    socket.off("messageDeleted");
 
     const handleNewMessage = (newMessage) => {
       const { selectedUser, isNotificationEnabled, isActiveTab } = get();
@@ -310,8 +407,98 @@ export const useChatStore = create((set, get) => ({
       }));
     };
 
+    const handleUserTyping = ({ senderId } = {}) => {
+      if (!senderId) return;
+
+      const selectedUserId = String(get().selectedUser?._id);
+
+      if (String(senderId) !== selectedUserId) return;
+
+      set({
+        typingUserId: String(senderId),
+      });
+    };
+
+    const handleUserStoppedTyping = ({ senderId } = {}) => {
+      set((state) => ({
+        typingUserId:
+          state.typingUserId === String(senderId) ? null : state.typingUserId,
+      }));
+    };
+
+    const handleMessageEdited = (updatedMessage) => {
+      const currentUserId = String(useAuthStore.getState().authUser?._id);
+
+      const senderId = String(
+        updatedMessage.senderId?._id ?? updatedMessage.senderId,
+      );
+
+      const receiverId = String(
+        updatedMessage.receiverId?._id ?? updatedMessage.receiverId,
+      );
+
+      const partnerId = senderId === currentUserId ? receiverId : senderId;
+
+      set((state) => ({
+        messages: state.messages.map((message) =>
+          String(message._id) === String(updatedMessage._id)
+            ? updatedMessage
+            : message,
+        ),
+
+        chats: state.chats.map((chat) => {
+          const isLastMessage =
+            new Date(chat.lastMessageTime).getTime() ===
+            new Date(updatedMessage.createdAt).getTime();
+
+          return String(chat._id) === partnerId && isLastMessage
+            ? { ...chat, lastMessage: updatedMessage.text }
+            : chat;
+        }),
+      }));
+    };
+
+    const handleMessageDeleted = (deletedMessage) => {
+      const currentUserId = String(useAuthStore.getState().authUser?._id);
+
+      const senderId = String(
+        deletedMessage.senderId?._id ?? deletedMessage.senderId,
+      );
+
+      const receiverId = String(
+        deletedMessage.receiverId?._id ?? deletedMessage.receiverId,
+      );
+
+      const partnerId = senderId === currentUserId ? receiverId : senderId;
+
+      set((state) => ({
+        messages: state.messages.map((message) =>
+          String(message._id) === String(deletedMessage._id)
+            ? { ...message, ...deletedMessage }
+            : message,
+        ),
+
+        chats: state.chats.map((chat) => {
+          const isLastMessage =
+            new Date(chat.lastMessageTime).getTime() ===
+            new Date(deletedMessage.createdAt).getTime();
+
+          return String(chat._id) === partnerId && isLastMessage
+            ? {
+                ...chat,
+                lastMessage: "This message was deleted",
+              }
+            : chat;
+        }),
+      }));
+    };
+
     socket.on("newMessage", handleNewMessage);
     socket.on("messagesRead", handleMessagesRead);
+    socket.on("userTyping", handleUserTyping);
+    socket.on("userStoppedTyping", handleUserStoppedTyping);
+    socket.on("messageEdited", handleMessageEdited);
+    socket.on("messageDeleted", handleMessageDeleted);
   },
 
   stopListeningToMessages: () => {
@@ -321,5 +508,11 @@ export const useChatStore = create((set, get) => ({
 
     socket.off("newMessage");
     socket.off("messagesRead");
+    socket.off("userTyping");
+    socket.off("userStoppedTyping");
+    socket.off("messageEdited");
+    socket.off("messageDeleted");
+
+    set({ typingUserId: null });
   },
 }));

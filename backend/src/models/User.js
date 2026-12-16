@@ -35,14 +35,14 @@ const userSchema = new mongoose.Schema(
 
     bio: {
       type: String,
-      default: "",
+      default: "Hey there! I am using Chatify.",
       trim: true,
       maxlength: 150,
     },
 
     status: {
       type: String,
-      default: "Hey there! I am using Chatify.",
+      default: "Available",
       trim: true,
       maxlength: 100,
     },
