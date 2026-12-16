@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { Image, Send, X } from "lucide-react";
 import useKeyboardSound from "../../hooks/useKeyboardSound.js";
 import { useChatStore } from "../../store/useChatStore";
+import { useAuthStore } from "../../store/useAuthStore";
 import toast from "react-hot-toast";
 
 const MessageInput = () => {
@@ -9,8 +10,52 @@ const MessageInput = () => {
   const [text, setText] = useState("");
   const [selectedImage, setSelectedImage] = useState(null);
   const fileInputRef = useRef(null);
+  const typingTimeoutRef = useRef(null);
+  const isTypingRef = useRef(false);
 
-  const { sendMessage, isSoundEnabled, isKeypressSoundEnabled } = useChatStore();
+  const { sendMessage, isKeypressSoundEnabled, selectedUser, typingUserId } =
+    useChatStore();
+  const { socket } = useAuthStore();
+
+  const stopTyping = () => {
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+      typingTimeoutRef.current = null;
+    }
+
+    if (isTypingRef.current && selectedUser?._id) {
+      socket?.emit("stopTyping", {
+        receiverId: selectedUser._id,
+      });
+
+      isTypingRef.current = false;
+    }
+  };
+
+  const handleTyping = (value) => {
+    if (!selectedUser?._id || !socket) return;
+
+    if (!value.trim()) {
+      stopTyping();
+      return;
+    }
+
+    if (!isTypingRef.current) {
+      socket.emit("typing", {
+        receiverId: selectedUser._id,
+      });
+
+      isTypingRef.current = true;
+    }
+
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+    }
+
+    typingTimeoutRef.current = setTimeout(() => {
+      stopTyping();
+    }, 2000);
+  };
 
   const handleSendMessage = (e) => {
     e.preventDefault();
@@ -23,6 +68,8 @@ const MessageInput = () => {
       text: text.trim(),
       image: selectedImage,
     });
+
+    stopTyping();
 
     if (selectedImage?.preview) {
       URL.revokeObjectURL(selectedImage.preview);
@@ -67,11 +114,39 @@ const MessageInput = () => {
     }
   };
 
+  useEffect(() => {
+    return () => {
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = null;
+      }
+
+      if (isTypingRef.current && selectedUser?._id) {
+        socket?.emit("stopTyping", {
+          receiverId: selectedUser._id,
+        });
+
+        isTypingRef.current = false;
+      }
+    };
+  }, [selectedUser?._id, socket]);
+
   return (
     <form
       onSubmit={handleSendMessage}
       className="w-full min-w-0 shrink-0 border-t border-[#E6E8F2] bg-white px-3 py-3 sm:px-5 sm:py-4"
     >
+      {typingUserId === selectedUser?._id && (
+        <div className="typing-indicator mb-2 px-2 text-xs font-medium text-[#7F84F7]">
+          {selectedUser.fullName} is typing
+          <span className="typing-dots">
+            <span />
+            <span />
+            <span />
+          </span>
+        </div>
+      )}
+
       {selectedImage && (
         <div className="mb-2.5 flex min-w-0 items-center gap-3 rounded-2xl border border-[#E6E8F2] bg-[#F8F9FD] p-2.5">
           <div className="relative shrink-0">
@@ -103,7 +178,7 @@ const MessageInput = () => {
       )}
 
       <div className="flex w-full min-w-0 items-center gap-2 sm:gap-3">
-        <div className="flex min-h-12 min-w-0 flex-1 items-center gap-1 rounded-full border border-[#d4d7e3] bg-[#F8F9FD] px-1.5 transition-colors duration-200 focus-within:border-[#7F84F7] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#7F84F7]/10 sm:min-h-12 sm:gap-1.5 sm:px-2">
+        <div className="flex min-h-12 min-w-0 flex-1 items-center gap-1 rounded-full border border-[#d4d7e3] bg-[#F8F9FD] transition-colors duration-200 focus-within:border-[#7F84F7] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#7F84F7]/10 sm:min-h-12 sm:gap-1.5 px-1.5">
           <input
             ref={fileInputRef}
             type="file"
@@ -116,7 +191,7 @@ const MessageInput = () => {
             type="button"
             onClick={() => fileInputRef.current?.click()}
             aria-label="Attach image"
-            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#7F84F7] transition-colors bg-[#EDEEFC] hover:bg-[#dee0f3] active:scale-95"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#7F84F7] text-white transition-colors hover:bg-[#7076E8] active:scale-95"
           >
             <Image size={18} strokeWidth={2} />
           </button>
@@ -125,7 +200,10 @@ const MessageInput = () => {
             type="text"
             value={text}
             onChange={(event) => {
-              setText(event.target.value);
+              const value = event.target.value;
+
+              setText(value);
+              handleTyping(value);
 
               if (isKeypressSoundEnabled) {
                 playRandomKeyStrokeSound();
@@ -139,7 +217,7 @@ const MessageInput = () => {
             type="submit"
             aria-label="Send message"
             disabled={!text.trim() && !selectedImage}
-            className="flex h-9 w-13 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#7F84F7] text-white transition-colors hover:bg-[#7076E8] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:hidden"
+            className="flex h-9 w-13 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#7F84F7] text-white transition-colors hover:bg-[#7076E8] active:scale-95 disabled:cursor-not-allowed sm:hidden"
           >
             <Send size={17} strokeWidth={2.2} />
           </button>

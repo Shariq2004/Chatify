@@ -86,6 +86,33 @@ io.on("connection", async (socket) => {
     }
   });
 
+  
+  // Typing Indicator Events
+  socket.on("typing", ({ receiverId } = {}) => {
+    if (!receiverId || String(receiverId) === String(userId)) return;
+
+    const receiverSocketId = getReceiverSocketId(String(receiverId));
+
+    if (receiverSocketId) {
+      io.to(receiverSocketId).emit("userTyping", {
+        senderId: String(userId),
+      });
+    }
+  });
+
+  socket.on("stopTyping", ({ receiverId } = {}) => {
+    if (!receiverId || String(receiverId) === String(userId)) return;
+
+    const receiverSocketId = getReceiverSocketId(String(receiverId));
+
+    if (receiverSocketId) {
+      io.to(receiverSocketId).emit("userStoppedTyping", {
+        senderId: String(userId),
+      });
+    }
+  });
+
+
   // with socket.on we listen for events from clients
   socket.on("disconnect", async () => {
     console.log("A user disconnected", socket.user.fullName);

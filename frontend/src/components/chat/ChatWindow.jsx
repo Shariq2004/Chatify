@@ -40,9 +40,7 @@ const ChatWindow = () => {
           isProfileOpen ? "hidden 2xl:flex" : "flex"
         }`}
       >
-        <div className="shrink-0">
-          <ChatHeader />
-        </div>
+        <ChatHeader />
 
         {messages.length > 0 && !isMessagesLoading ? (
           <MessageList />

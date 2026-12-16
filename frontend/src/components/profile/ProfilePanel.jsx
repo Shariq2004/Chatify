@@ -8,6 +8,7 @@ import {
   Pencil,
   LoaderCircle,
   X,
+  ChevronDown,
 } from "lucide-react";
 import { useAuthStore } from "../../store/useAuthStore";
 import ProfileAvatar from "../common/ProfileAvatar";
@@ -280,23 +281,43 @@ const ProfilePanel = () => {
 
           <div>
             <label className="mb-2 flex items-center gap-2 text-[11px] font-semibold text-[#737891]">
-              <Check size={14} />
+              <span className="flex h-3.75 w-3.75 items-center justify-center rounded-full border border-[#737891] text-[#737891]">
+                <Check size={11} strokeWidth={2.5} />
+              </span>
               Status
             </label>
 
-            <input
-              type="text"
-              name="status"
-              value={formData.status}
-              onChange={handleInputChange}
-              readOnly={!isEditing}
-              placeholder="Hey there! I am using Chatify."
-              className={`h-11 w-full rounded-xl border px-3.5 text-[13px] text-[#3F4354] outline-none placeholder:text-[#B0B4C5] transition-all duration-200 ${
-                isEditing
-                  ? "border-[#d7dbed] bg-white focus:border-[#7F84F7]"
-                  : "cursor-default border-transparent bg-[#F1F3F9]"
-              }`}
-            />
+            <div className="relative">
+              <select
+                name="status"
+                value={formData.status}
+                onChange={handleInputChange}
+                disabled={!isEditing}
+                className={`h-12 w-full appearance-none rounded-xl border px-4 pr-11 text-[13px] font-medium outline-none transition-all duration-200 ${
+                  isEditing
+                    ? "cursor-pointer border-[#DDE0F0] bg-white text-[#3F4354] hover:border-[#B8BDF0] focus:border-[#7F84F7]"
+                    : "cursor-default border-transparent bg-[#F1F3F9] text-[#737891]"
+                }`}
+              >
+                <option value="Available">Available</option>
+                <option value="Busy">Busy</option>
+                <option value="At work">At work</option>
+                <option value="In a meeting">In a meeting</option>
+                <option value="At school">At school</option>
+                <option value="Sleeping">Sleeping</option>
+                <option value="On a break">On a break</option>
+                <option value="Do not disturb">Do not disturb</option>
+                <option value="Be right back">Be right back</option>
+              </select>
+
+              <div
+                className={`pointer-events-none absolute right-3.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg ${
+                  isEditing ? "bg-[#F0F0FF] text-[#7F84F7]" : "text-[#9297AB]"
+                }`}
+              >
+                <ChevronDown size={16} strokeWidth={2.2} />
+              </div>
+            </div>
           </div>
         </div>
 

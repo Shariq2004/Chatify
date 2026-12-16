@@ -12,7 +12,7 @@ const ChatHeader = () => {
     : false;
 
   return (
-    <header className="flex h-16 md:h-19 shrink-0 items-center justify-between gap-2 border-b border-[#E6E8F2] bg-white px-2 md:px-6">
+    <header className="sticky top-0 z-20 flex h-16 md:h-19 shrink-0 items-center justify-between gap-2 border-b border-[#E6E8F2] bg-white px-2 md:px-6">
       <div className="flex min-w-0 items-center gap-2 md:gap-3">
         {/* Mobile Back Button */}
         <button
@@ -68,16 +68,16 @@ const ChatHeader = () => {
       <div className="flex shrink-0 items-center gap-0.5 md:gap-1.5">
         <button
           type="button"
-          className="flex h-9 w-9 items-center justify-center rounded-xl text-[#7F84F7] transition-colors hover:bg-[#EDEEFC] active:scale-95"
+          className="flex h-9 w-9 items-center justify-center rounded-xl text-[#7F84F7] transition-colors hover:bg-[#EDEEFC] active:scale-95 cursor-pointer"
         >
-          <Phone size={18} />
+          <Phone size={20} />
         </button>
 
         <button
           type="button"
-          className="flex h-9 w-9 items-center justify-center rounded-xl text-[#7F84F7] transition-colors hover:bg-[#EDEEFC] active:scale-95"
+          className="flex h-9 w-9 items-center justify-center rounded-xl text-[#7F84F7] transition-colors hover:bg-[#EDEEFC] active:scale-95 cursor-pointer"
         >
-          <Video size={20} />
+          <Video size={22} />
         </button>
 
         <div className="hidden md:flex mx-1 h-5 w-px bg-[#E6E8F2]" />

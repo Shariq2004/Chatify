@@ -1,6 +1,6 @@
 import { useState } from "react";
 import UserAvatar from "../common/UserAvatar";
-import { Check, X, Image } from "lucide-react";
+import { Check, X, ArrowLeft, Image } from "lucide-react";
 import { useAuthStore } from "../../store/useAuthStore";
 
 const ChatItem = ({
@@ -94,34 +94,34 @@ const ChatItem = ({
 
       {showProfilePreview && (
         <div
-          onClick={(e) => {
-            e.stopPropagation();
-            setShowProfilePreview(false);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 px-5 md:hidden"
+          onClick={() => setShowProfilePreview(false)}
+          className="fixed inset-0 z-100 flex flex-col bg-black/50 backdrop-blur-xs"
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-xs overflow-hidden rounded-2xl bg-white p-5 shadow-2xl"
-          >
+          <div className="flex items-center gap-3 px-3 py-3 md:px-7 md:py-5">
             <button
               type="button"
               onClick={() => setShowProfilePreview(false)}
-              className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/5 text-slate-700 cursor-pointer"
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-white transition-colors hover:bg-white/10"
             >
-              <X size={18} />
+              <ArrowLeft size={25} strokeWidth={2} />
             </button>
 
-            <div className="flex flex-col items-center gap-4">
+            <p className="max-w-[75%] truncate text-lg font-semibold tracking-tight text-white">
+              {name}
+            </p>
+          </div>
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex flex-1 items-center justify-center px-6 pb-16"
+          >
+            <div className="animate-in zoom-in-95 duration-300">
               <UserAvatar
                 src={avatar}
                 name={name}
-                size="h-57 w-57"
-                textSize="text-[80px]"
+                size="h-64 w-64 sm:h-80 sm:w-80 md:h-96 md:w-96"
+                textSize="text-[100px] md:text-[140px]"
               />
-              <p className="max-w-full truncate text-center text-xl font-bold tracking-tight text-slate-800">
-                {name}
-              </p>
             </div>
           </div>
         </div>
