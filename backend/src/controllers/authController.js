@@ -91,8 +91,16 @@ export const login = async (req, res) => {
 };
 
 export const logout = (_, res) => {
-  res.cookie("token", "", { maxAge: 0 });
-  res.status(200).json({ message: "Logged out successfully" });
+  res.clearCookie("token", {
+    httpOnly: true,
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  });
+
+  res.status(200).json({
+    message: "Logged out successfully",
+  });
 };
 
 export const updateProfile = async (req, res) => {
